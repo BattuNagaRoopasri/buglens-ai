@@ -1,12 +1,13 @@
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from analyzer import analyze_javascript
+from analyzer import analyze_code
 
 app = FastAPI(
     title="BugLens AI",
-    description="AI-powered code bug analysis API",
-    version="1.0.0"
+    description="Multi-language code bug analysis API",
+    version="2.0.0"
 )
 
 app.add_middleware(
@@ -18,6 +19,19 @@ app.add_middleware(
 )
 
 
+SUPPORTED_LANGUAGES = [
+    "javascript",
+    "js",
+    "python",
+    "py",
+    "java",
+    "c",
+    "c++",
+    "cpp",
+    "cxx"
+]
+
+
 class CodeRequest(BaseModel):
     code: str
     language: str = "JavaScript"
@@ -27,7 +41,14 @@ class CodeRequest(BaseModel):
 def home():
     return {
         "message": "Welcome to BugLens AI",
-        "status": "Backend running successfully"
+        "status": "Backend running successfully",
+        "supported_languages": [
+            "JavaScript",
+            "Python",
+            "Java",
+            "C",
+            "C++"
+        ]
     }
 
 
@@ -39,7 +60,7 @@ def health_check():
 
 
 @app.post("/analyze")
-def analyze_code(request: CodeRequest):
+def analyze(request: CodeRequest):
 
     if not request.code.strip():
         raise HTTPException(
@@ -47,13 +68,15 @@ def analyze_code(request: CodeRequest):
             detail="Code cannot be empty"
         )
 
-    if request.language.lower() not in ["javascript", "js"]:
+    if request.language.strip().lower() not in SUPPORTED_LANGUAGES:
         raise HTTPException(
             status_code=400,
-            detail="Currently only JavaScript is supported"
+            detail="Unsupported language. Choose JavaScript, Python, Java, C or C++."
         )
 
-    result = analyze_javascript(request.code)
+    result = analyze_code(
+        request.code,
+        request.language
+    )
 
     return result
-  
