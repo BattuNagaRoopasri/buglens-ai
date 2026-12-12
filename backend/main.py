@@ -1,5 +1,6 @@
 import os
 from groq import Groq
+from fixer import fix_code
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -152,4 +153,34 @@ def chat(request: ChatRequest):
         raise HTTPException(
             status_code=502,
             detail="AI service is temporarily unavailable. Please try again."
+        )
+@app.post("/fix")
+def fix(request: CodeRequest):
+    if not request.code.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Code cannot be empty"
+        )
+
+    if request.language.strip().lower() not in SUPPORTED_LANGUAGES:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported programming language"
+        )
+
+    try:
+        result = fix_code(request.code, request.language)
+        return {
+            "success": True,
+            "language": request.language,
+            **result
+        }
+
+    except ValueError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    except Exception:
+        raise HTTPException(
+            status_code=502,
+            detail="AI code fixing failed. Please try again."
         )
