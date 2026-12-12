@@ -1,21 +1,68 @@
+
 import { useState } from "react";
 
-function App() {
-  const [code, setCode] = useState(
-    `function calculateTotal(price, quantity) {
+const languageSamples = {
+  JavaScript: `function calculateTotal(price, quantity) {
   let total = price + quantity;
   console.log(total)
   return total;
-}`
-  );
+}`,
 
+  Python: `def calculate_total(price, quantity):
+    total = price + quantity
+    print(total)
+    return total`,
+
+  Java: `public class Main {
+    public static void main(String[] args) {
+        int price = 100;
+        int quantity = 5;
+        int total = price + quantity;
+        System.out.println(total);
+    }
+}`,
+
+  C: `#include <stdio.h>
+
+int main() {
+    int price = 100;
+    int quantity = 5;
+    int total = price + quantity;
+    printf("%d", total);
+    return 0;
+}`,
+
+  "C++": `#include <iostream>
+using namespace std;
+
+int main() {
+    int price = 100;
+    int quantity = 5;
+    int total = price + quantity;
+    cout << total;
+    return 0;
+}`
+};
+
+function App() {
+  const [language, setLanguage] = useState("JavaScript");
+  const [code, setCode] = useState(languageSamples.JavaScript);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const handleLanguageChange = (event) => {
+    const selectedLanguage = event.target.value;
+
+    setLanguage(selectedLanguage);
+    setCode(languageSamples[selectedLanguage]);
+    setResult(null);
+    setError("");
+  };
+
   const analyzeCode = async () => {
     if (!code.trim()) {
-      setError("Please enter some JavaScript code.");
+      setError("Please enter some code.");
       return;
     }
 
@@ -24,8 +71,9 @@ function App() {
     setResult(null);
 
     try {
-      const apiUrl =
-        import.meta.env.VITE_API_URL || "http://localhost:8000";
+      const apiUrl = (
+        import.meta.env.VITE_API_URL || "http://localhost:8000"
+      ).replace(/\/+$/, "");
 
       const response = await fetch(`${apiUrl}/analyze`, {
         method: "POST",
@@ -34,7 +82,7 @@ function App() {
         },
         body: JSON.stringify({
           code: code,
-          language: "JavaScript",
+          language: language,
         }),
       });
 
@@ -66,25 +114,31 @@ function App() {
       <header className="navbar">
         <div className="brand">
           <span className="brand-icon">B</span>
-          <span>BugLens <span className="highlight">AI</span></span>
+          <span>
+            BugLens <span className="highlight">AI</span>
+          </span>
         </div>
+
         <span className="status">
           <span className="status-dot"></span>
-          Code Analyzer
+          Multi-Language Analyzer
         </span>
       </header>
 
       <main className="main-container">
         <section className="hero">
           <span className="tag">SMART CODE ANALYSIS</span>
+
           <h1>
             Find Bugs Before
             <br />
             They Find You.
           </h1>
+
           <p>
-            Analyze your JavaScript code, detect potential issues,
-            and make your code cleaner with BugLens AI.
+            Analyze your code across multiple programming
+            languages, detect potential issues, and improve
+            your code with BugLens AI.
           </p>
         </section>
 
@@ -92,8 +146,22 @@ function App() {
           <div className="editor-header">
             <div>
               <span className="editor-title">Code Editor</span>
-              <span className="language">JavaScript</span>
+
+              <select
+                className="language"
+                value={language}
+                onChange={handleLanguageChange}
+                disabled={loading}
+                aria-label="Select programming language"
+              >
+                {Object.keys(languageSamples).map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
             </div>
+
             <button className="clear-btn" onClick={clearCode}>
               Clear
             </button>
@@ -103,12 +171,15 @@ function App() {
             className="code-editor"
             value={code}
             onChange={(event) => setCode(event.target.value)}
-            placeholder="Paste your JavaScript code here..."
+            placeholder={`Paste your ${language} code here...`}
             spellCheck="false"
+            autoCapitalize="off"
+            autoCorrect="off"
           />
 
           <div className="editor-footer">
             <span>{code.split("\n").length} lines</span>
+
             <button
               className="analyze-btn"
               onClick={analyzeCode}
@@ -133,7 +204,9 @@ function App() {
             {result.success ? (
               <>
                 <div className="result-summary">
-                  <span>Total Issues Found</span>
+                  <span>
+                    {result.language || language} · Total Issues Found
+                  </span>
                   <strong>{result.total_issues}</strong>
                 </div>
 
@@ -152,7 +225,9 @@ function App() {
                             {bug.column ?? "N/A"}
                           </span>
                         </div>
+
                         <p>{bug.message}</p>
+
                         {bug.rule && (
                           <small>Rule: {bug.rule}</small>
                         )}
@@ -171,7 +246,7 @@ function App() {
       </main>
 
       <footer className="footer">
-        Built with React, FastAPI and ESLint
+        Built with React, FastAPI and multiple code analysis tools
         <br />
         BugLens AI © 2026
       </footer>
@@ -180,3 +255,4 @@ function App() {
 }
 
 export default App;
+
