@@ -3,4 +3,4 @@ fastapi
 uvicorn[standard]
 pydantic
 pyflakes
-tree-sitter-language-pack>=1.25.0
+tree-sitter-language-pack==1.25.0
